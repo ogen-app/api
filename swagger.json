@@ -11405,7 +11405,7 @@
                         "CookieAuth": []
                     }
                 ],
-                "description": "Splits a single authored body into thread segments (manual \"---\"\ndelimiters, else auto-split by the platform's per-segment limit)\nand validates them exactly as the publish gate will. Stateless.",
+                "description": "Splits a single authored body into thread segments (on divider\nlines such as \"***\" or \"---\", else auto-split by the platform's\nper-segment limit) and validates them exactly as the publish gate\nwill. Each segment reports its rune offsets into the content, why\nit ends there, and its own errors. Stateless.",
                 "consumes": [
                     "application/json"
                 ],
@@ -12082,7 +12082,7 @@
                         "CookieAuth": []
                     }
                 ],
-                "description": "Duplicates a post as a new draft in the same campaign and phase, copying\ntitle, content, media/attachments, used assets, CTA, and audience notes.\nAttachments are deep-copied in object storage so the clone is independent\nof its source. Pass target_platform_id/target_post_type to retarget the\nclone (verbatim content — the assistant path adapts content for you).",
+                "description": "Duplicates a post as a new draft in the same campaign and phase, copying\ntitle, content, media/attachments, used assets, CTA, and audience notes.\nAttachments are deep-copied in object storage so the clone is independent\nof its source. Pass target_platform_id/target_post_type to retarget the\nclone (verbatim content — the assistant path adapts content for you).\nA post that isn't a thread, cloned with target_post_type \"thread\", is split\ninto one: a divider line goes wherever a post ends, and its media goes on\nthe first post.",
                 "consumes": [
                     "application/json"
                 ],
@@ -12142,6 +12142,13 @@
                             "additionalProperties": {
                                 "type": "string"
                             }
+                        }
+                    },
+                    "422": {
+                        "description": "thread_too_long: the copy would split into more posts than a thread holds",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
                         }
                     },
                     "503": {
@@ -12208,7 +12215,7 @@
                         "CookieAuth": []
                     }
                 ],
-                "description": "Restore is non-destructive: the target version's content is\ncopied into a brand-new version that becomes the new HEAD, so\nthe full history is preserved and the restore is itself\nreversible. If the live post has unsnapshotted edits, they are\nauto-saved as a version first so nothing is lost. Restoring to\nthe version that already matches the current content is a no-op.",
+                "description": "Restore is non-destructive: the target version's content is\ncopied into a brand-new version that becomes the new HEAD, so\nthe full history is preserved and the restore is itself\nreversible. If the live post has unsnapshotted edits, they are\nauto-saved as a version first so nothing is lost. A version\nsaved with a post type (by a split into a thread, a clone, or a\nrestore) brings that type back too, while the post's platform\noffers it, and a thread's posts are split again from the restored\nbody. Restoring to the version that already matches the current\ncontent and post type is a no-op.",
                 "consumes": [
                     "application/json"
                 ],
@@ -12357,6 +12364,83 @@
                     },
                     "422": {
                         "description": "Unprocessable Entity",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/posts/{id}/thread/split": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Breaks a long post into a thread, keeping every word: a divider line\n(\"***\") goes wherever a post ends — between paragraphs, then sentences,\nthen words — and the post becomes a thread. Divider lines already in the\nbody stay; only a post still over the platform's limit is split further.\nMedia goes on the first post. The post as it was is kept as a version\nwith its type, so restoring previous_version_number undoes the split.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Split a post into a thread",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.splitThreadResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "post_locked, already_thread or post_changed",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "no_body, no_post_type, thread_unsupported, fits_one_post, or thread_too_long with posts and max_posts",
                         "schema": {
                             "type": "object",
                             "additionalProperties": true
@@ -19623,11 +19707,36 @@
         "handlers.previewSegment": {
             "type": "object",
             "properties": {
+                "break": {
+                    "description": "Break says why the post ends here: \"divider\" (the author's divider line),\n\"auto\" (the splitter cut at the limit) or \"end\" (the last post).",
+                    "enum": [
+                        "divider",
+                        "auto",
+                        "end"
+                    ],
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/platforms.ThreadBreak"
+                        }
+                    ]
+                },
                 "char_count": {
                     "type": "integer"
                 },
                 "content": {
                     "type": "string"
+                },
+                "end": {
+                    "type": "integer"
+                },
+                "errors": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/platforms.ValidationError"
+                    }
+                },
+                "start": {
+                    "type": "integer"
                 }
             }
         },
@@ -19646,12 +19755,17 @@
             "type": "object",
             "properties": {
                 "errors": {
+                    "description": "Errors holds every problem: those about the whole thread, such as the post\ncount, and a copy of each post's own, which also appear on that segment.",
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/platforms.ValidationError"
                     }
                 },
                 "limit": {
+                    "type": "integer"
+                },
+                "max_segments": {
+                    "description": "MaxSegments is the most posts a thread may have.",
                     "type": "integer"
                 },
                 "segments": {
@@ -19993,6 +20107,30 @@
                 },
                 "user": {
                     "$ref": "#/definitions/models.User"
+                }
+            }
+        },
+        "handlers.splitThreadResponse": {
+            "type": "object",
+            "properties": {
+                "media_on_first_post": {
+                    "description": "MediaOnFirstPost is how many attachments went on the first post: all\nof them.",
+                    "type": "integer"
+                },
+                "post": {
+                    "$ref": "#/definitions/models.Post"
+                },
+                "posts": {
+                    "description": "Posts is how many posts the thread holds.",
+                    "type": "integer"
+                },
+                "previous_version_number": {
+                    "description": "PreviousVersionNumber is the version holding the post as it was;\nPOST /api/posts/:id/restore with it undoes the split.",
+                    "type": "integer"
+                },
+                "version_number": {
+                    "description": "VersionNumber is the version holding the thread.",
+                    "type": "integer"
                 }
             }
         },
@@ -23432,6 +23570,7 @@
                 "post_cloned",
                 "post_compiled",
                 "post_restored",
+                "thread_split",
                 "quality_assessed"
             ],
             "x-enum-varnames": [
@@ -23458,6 +23597,7 @@
                 "PostLogEventPostCloned",
                 "PostLogEventPostCompiled",
                 "PostLogEventPostRestored",
+                "PostLogEventThreadSplit",
                 "PostLogEventQualityAssessed"
             ]
         },
@@ -23571,6 +23711,10 @@
                     "type": "string"
                 },
                 "note": {
+                    "type": "string"
+                },
+                "platform_post_type": {
+                    "description": "PlatformPostType is the post type the version was saved with, kept by\nthe saves that change it (a split into a thread, a clone, a restore) so\nthat restoring the version brings it back. Empty when the save kept the\ntype, and for versions saved before it was kept.",
                     "type": "string"
                 },
                 "post_id": {
@@ -24711,6 +24855,11 @@
                     "description": "MaxContentChars is the body-text ceiling for this post type, resolved\nfrom the platform's TextConstraints (per-post-type override, else the\nplatform default). nil means unbounded — the UI shows no counter cap.\nCounts are Unicode code points, matching the server-side check.",
                     "type": "integer"
                 },
+                "max_segments": {
+                    "description": "MaxSegments caps how many messages a segmented type may carry\n(GlobalLimits().MaxThreadSegments, set in Harbor). nil when the type is\nnot segmented.",
+                    "type": "integer",
+                    "x-nullable": true
+                },
                 "min_attachments": {
                     "type": "integer"
                 },
@@ -24726,6 +24875,19 @@
                     "type": "boolean"
                 }
             }
+        },
+        "platforms.ThreadBreak": {
+            "type": "string",
+            "enum": [
+                "divider",
+                "auto",
+                "end"
+            ],
+            "x-enum-varnames": [
+                "BreakDivider",
+                "BreakAuto",
+                "BreakEnd"
+            ]
         },
         "platforms.ValidationError": {
             "type": "object",

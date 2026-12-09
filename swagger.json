@@ -767,6 +767,85 @@
                 }
             }
         },
+        "/api/analytics/pinterest/account-insights": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Account totals for a connected Pinterest account: impressions,\nengagements, saves, pin clicks, outbound clicks and followers.\nLive read-through to Zernio, cached. Pinterest keeps 89 days, so\nan older from is moved up, and leaves out the last 1–2 days\nwhile it counts them. Returns {available:false,\nreason:\"addon_required\"} without the Analytics add-on.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "analytics"
+                ],
+                "summary": "Pinterest account insights",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Pinterest social account id",
+                        "name": "account_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start date YYYY-MM-DD (default 30 days before to)",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End date YYYY-MM-DD (default today)",
+                        "name": "to",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Include daily values",
+                        "name": "series",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.insightEnvelope"
+                        }
+                    },
+                    "400": {
+                        "description": "range_too_old: the range ends more than 89 days ago",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Bad Gateway",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/analytics/posting-frequency": {
             "get": {
                 "security": [
@@ -8968,6 +9047,299 @@
                 }
             }
         },
+        "/api/integrations/zernio/accounts/{id}/boards": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Returns the boards of a connected Pinterest account, most\nrecently used first. The stored list is refreshed from Zernio\nwhen it is older than 15 minutes, or when refresh=true.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "List a Pinterest account's boards",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Social account id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Refresh from Zernio first",
+                        "name": "refresh",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.boardsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "not_pinterest",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "account_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "integration_disabled | reconnect_required",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "integration_degraded",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Creates a board on a connected Pinterest account and returns it.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Create a Pinterest board",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Social account id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Board",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.createBoardRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/models.SocialAccountBoard"
+                        }
+                    },
+                    "400": {
+                        "description": "not_pinterest",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "account_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "board_name_taken | reconnect_required",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "integration_degraded",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/integrations/zernio/accounts/{id}/boards/default": {
+            "put": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Pins from this account go to the default board unless the post\nor its campaign names another.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Set a Pinterest account's default board",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Social account id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Board",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.setDefaultBoardRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.SocialAccountBoard"
+                        }
+                    },
+                    "400": {
+                        "description": "not_pinterest",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "account_not_found | board_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "reconnect_required",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "integration_degraded",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/integrations/zernio/accounts/{id}/settings": {
+            "put": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "tagLinks adds UTM parameters to the destination links sent with\nthis account's posts. Fields left out keep their value.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Update a social account's settings",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Social account id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Settings",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.accountSettingsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.accountSettingsResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "account_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/integrations/zernio/connect-links": {
             "post": {
                 "security": [
@@ -11833,6 +12205,49 @@
                 }
             }
         },
+        "/api/posts/{id}/advice": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Things worth fixing that never block publishing. For a\nPinterest pin: an image that isn't 2:3, no destination link, an\nimage without alt text, and other pins linking to the same page\nwithin 2 days. Other networks get an empty list.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Non-blocking advice for a post",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.adviceResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/posts/{id}/analytics": {
             "get": {
                 "security": [
@@ -13730,6 +14145,86 @@
                     },
                     "409": {
                         "description": "Conflict",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/posts/{post_id}/attachments/{id}/crop": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Cuts a 2:3 rectangle (in source pixels) out of an image\nattachment and swaps the attachment for the cropped copy, in\nthe same position and with the same alt text. The bank asset the\nimage came from is untouched.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Crop an image attachment",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "post_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Attachment id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Rectangle",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.cropRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.attachmentResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "post is locked",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "not_an_image | bad_rect | animated_gif",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -16588,23 +17083,6 @@
                 }
             }
         },
-        "handlers.Optional-models_PlatformOptions": {
-            "type": "object",
-            "properties": {
-                "present": {
-                    "description": "the key appeared in the request body",
-                    "type": "boolean"
-                },
-                "value": {
-                    "description": "nil when the value was explicit null",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/models.PlatformOptions"
-                        }
-                    ]
-                }
-            }
-        },
         "handlers.Optional-models_StringSlice": {
             "type": "object",
             "properties": {
@@ -16697,8 +17175,27 @@
                     "description": "PublishIssue says why posts to the account fail\n(telegram_bot_not_admin); absent while publishing works.",
                     "type": "string"
                 },
+                "settings": {
+                    "$ref": "#/definitions/handlers.accountSettingsResponse"
+                },
                 "username": {
                     "type": "string"
+                }
+            }
+        },
+        "handlers.accountSettingsRequest": {
+            "type": "object",
+            "properties": {
+                "tagLinks": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "handlers.accountSettingsResponse": {
+            "type": "object",
+            "properties": {
+                "tagLinks": {
+                    "type": "boolean"
                 }
             }
         },
@@ -16755,6 +17252,17 @@
                 },
                 "lastSyncStatus": {
                     "type": "string"
+                }
+            }
+        },
+        "handlers.adviceResponse": {
+            "type": "object",
+            "properties": {
+                "advice": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/platforms.Advice"
+                    }
                 }
             }
         },
@@ -17267,6 +17775,23 @@
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "handlers.boardsResponse": {
+            "type": "object",
+            "properties": {
+                "accountId": {
+                    "type": "string"
+                },
+                "boards": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.SocialAccountBoard"
+                    }
+                },
+                "defaultBoardId": {
+                    "type": "string"
                 }
             }
         },
@@ -18339,6 +18864,29 @@
                 }
             }
         },
+        "handlers.createBoardRequest": {
+            "type": "object",
+            "required": [
+                "name"
+            ],
+            "properties": {
+                "description": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 180
+                },
+                "privacy": {
+                    "type": "string",
+                    "enum": [
+                        "public",
+                        "secret"
+                    ]
+                }
+            }
+        },
         "handlers.createIdeaRequest": {
             "type": "object",
             "properties": {
@@ -18463,6 +19011,27 @@
                     "type": "string",
                     "maxLength": 100,
                     "minLength": 1
+                }
+            }
+        },
+        "handlers.cropRequest": {
+            "type": "object",
+            "required": [
+                "height",
+                "width"
+            ],
+            "properties": {
+                "height": {
+                    "type": "integer"
+                },
+                "width": {
+                    "type": "integer"
+                },
+                "x": {
+                    "type": "integer"
+                },
+                "y": {
+                    "type": "integer"
                 }
             }
         },
@@ -20010,12 +20579,9 @@
                     "type": "string"
                 },
                 "platform_options": {
-                    "description": "PlatformOptions is presence-aware: omitted leaves the stored options\nalone (minus the topic when the account changes), null clears them.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/handlers.Optional-models_PlatformOptions"
-                        }
-                    ]
+                    "description": "PlatformOptions is presence-aware: omitted keeps the stored options\n(minus the forum topic and the Pinterest board when the account changes,\nand none at all when the platform changes), null clears them. The value\nis a models.PlatformOptions object, sent as is.",
+                    "type": "object",
+                    "x-nullable": true
                 },
                 "platform_post_type": {
                     "type": "string"
@@ -20456,6 +21022,17 @@
                         }
                     ],
                     "x-nullable": true
+                }
+            }
+        },
+        "handlers.setDefaultBoardRequest": {
+            "type": "object",
+            "required": [
+                "boardId"
+            ],
+            "properties": {
+                "boardId": {
+                    "type": "string"
                 }
             }
         },
@@ -22439,11 +23016,30 @@
                 "id": {
                     "type": "string"
                 },
+                "options": {
+                    "$ref": "#/definitions/models.CampaignPlatformOptions"
+                },
                 "post_types": {
                     "type": "array",
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "models.CampaignPlatformOptions": {
+            "type": "object",
+            "properties": {
+                "default_boards": {
+                    "description": "DefaultBoards maps a Pinterest account id to the board the campaign's\npins from that account go to when a pin names none.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "default_link": {
+                    "description": "DefaultLink is the destination link a copy for this platform gets when\nits source has none.",
+                    "type": "string"
                 }
             }
         },
@@ -23633,6 +24229,29 @@
                 }
             }
         },
+        "models.PinterestOptions": {
+            "type": "object",
+            "properties": {
+                "board_id": {
+                    "description": "BoardID is the board the pin goes to; empty uses the campaign's default\nboard for the account, then the account's. BoardName is kept for display\nwhen the board list isn't loaded.",
+                    "type": "string"
+                },
+                "board_name": {
+                    "type": "string"
+                },
+                "cover_key_frame_ms": {
+                    "description": "A video pin's cover: a frame of the video (milliseconds in) or an image\nURL. CoverURL wins when both are set.",
+                    "type": "integer"
+                },
+                "cover_url": {
+                    "type": "string"
+                },
+                "is_ai_generated": {
+                    "description": "IsAIGenerated adds Pinterest's AI-modified label to the pin.",
+                    "type": "boolean"
+                }
+            }
+        },
         "models.Platform": {
             "type": "object",
             "properties": {
@@ -23732,6 +24351,14 @@
                 "message_thread_name": {
                     "description": "MessageThreadName is Ogen's label for the topic (Telegram can't list\ntopics, so the name is whatever the author called it).",
                     "type": "string"
+                },
+                "pinterest": {
+                    "description": "Pinterest is a pin's own settings.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.PinterestOptions"
+                        }
+                    ]
                 },
                 "protect_content": {
                     "description": "ProtectContent stops subscribers forwarding or saving the post.",
@@ -23854,7 +24481,7 @@
                     "type": "string"
                 },
                 "platform_options": {
-                    "description": "PlatformOptions holds the network-specific switches of the post (today\nTelegram's). Nil when the post sets none.",
+                    "description": "PlatformOptions holds the network-specific switches of the post\n(Telegram's, a Pinterest pin's board and cover). Nil when the post sets\nnone.",
                     "allOf": [
                         {
                             "$ref": "#/definitions/models.PlatformOptions"
@@ -24761,6 +25388,14 @@
                 "publish_issue_at": {
                     "type": "string"
                 },
+                "settings": {
+                    "description": "Settings are the account's own options. They are kept out of the\nreconciler's upsert set so a sync never resets them.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.SocialAccountSettings"
+                        }
+                    ]
+                },
                 "token_expires_at": {
                     "description": "Health snapshot. Populated by the detect_expiring_connections\nsweep from Zernio's GET /v1/accounts/health; all nullable and NULL until\nthe first sweep. TokenExpiresAt is the forward-looking token expiry that\ndrives the \"connection expiring\" owner notification; HealthStatus is\nZernio's healthy/warning/error verdict. Kept out of the reconciler's\nupsert set so a sync never overwrites them. UnhealthySince marks the start\nof the current unhealthy episode (NULL while healthy) and anchors the\nnotify-once dedupe.",
                     "type": "string"
@@ -24773,6 +25408,41 @@
                 },
                 "username": {
                     "type": "string"
+                }
+            }
+        },
+        "models.SocialAccountBoard": {
+            "type": "object",
+            "properties": {
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "isDefault": {
+                    "type": "boolean"
+                },
+                "lastUsedAt": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "privacy": {
+                    "type": "string"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.SocialAccountSettings": {
+            "type": "object",
+            "properties": {
+                "tag_links": {
+                    "description": "TagLinks adds UTM parameters to the destination links sent with this\naccount's posts. On by default.",
+                    "type": "boolean"
                 }
             }
         },
@@ -24961,6 +25631,10 @@
         "models.TextConstraints": {
             "type": "object",
             "properties": {
+                "destination_link": {
+                    "description": "DestinationLink: the network takes the post's link (cta_url) in a field\nof its own, so it is sent there instead of appended to the text.",
+                    "type": "boolean"
+                },
                 "first_comment_per_post_type": {
                     "description": "FirstCommentPerPostType overrides MaxFirstCommentChars per slug; 0\nturns the first comment off for that type (e.g. stories).",
                     "type": "object",
@@ -24986,6 +25660,10 @@
                     "additionalProperties": {
                         "type": "integer"
                     }
+                },
+                "requires_title": {
+                    "description": "RequiresTitle: the network publishes the title (Pinterest's pin title)\nand a post can't go out without one.",
+                    "type": "boolean"
                 }
             }
         },
@@ -25357,6 +26035,24 @@
                 },
                 "startDate": {
                     "description": "StartDate/EndDate are the phase's effective window (YYYY-MM-DD, inclusive)\nfrom the campaign's phase plan; null when the campaign is undated.",
+                    "type": "string"
+                }
+            }
+        },
+        "platforms.Advice": {
+            "type": "object",
+            "properties": {
+                "attachment_id": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "count": {
+                    "description": "Count is how many other posts share the link, for link_repeated.",
+                    "type": "integer"
+                },
+                "message": {
                     "type": "string"
                 }
             }
@@ -26197,6 +26893,9 @@
                 "avatarUrl": {
                     "type": "string"
                 },
+                "description": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -26204,6 +26903,9 @@
                     "type": "string"
                 },
                 "name": {
+                    "type": "string"
+                },
+                "privacy": {
                     "type": "string"
                 },
                 "username": {

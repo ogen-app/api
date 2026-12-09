@@ -9230,6 +9230,199 @@
                 }
             }
         },
+        "/api/integrations/zernio/connect/telegram": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "The bot a workspace makes an admin of its channel or group.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Telegram connect details",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.telegramInfoResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_platform",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Connects a channel or group the bot is already an admin of.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Connect a Telegram chat by username",
+                "parameters": [
+                    {
+                        "description": "Chat",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.telegramDirectRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.telegramAccountResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_platform or invalid_chat",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "telegram_bot_not_admin",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate_limited",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/integrations/zernio/connect/telegram/code": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Mints a 15-minute code the user sends to the bot from Telegram.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Start a Telegram connect with a one-time code",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/telegramconnect.Code"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_platform",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate_limited",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/integrations/zernio/connect/telegram/code/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "pending until the bot gets the code; connected carries the account.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Telegram connect code status",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Code session id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/telegramconnect.CodeState"
+                        }
+                    },
+                    "404": {
+                        "description": "connection_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "telegram_code_expired",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/integrations/zernio/health": {
             "get": {
                 "description": "Public endpoint suitable for inclusion in monitoring\ndashboards. Reports the app-wide enabled flag and state\n(disabled / degraded / ok). Per-tenant profile and sync\ndetail is included only when the caller carries a tenant.",
@@ -12208,6 +12401,79 @@
                 }
             }
         },
+        "/api/posts/{id}/live-edit": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Changes the text of a published Telegram post in its chat\n(the caption, for a media post) and keeps it as the post's\ntext. Saves a version before and after.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Edit a live post",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "New text",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.liveEditRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.Post"
+                        }
+                    },
+                    "409": {
+                        "description": "post_not_live or already_unpublished",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "live_edit_unsupported, live_edit_unchanged, live_edit_empty or max_content_chars",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "live_edit_failed",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/posts/{id}/restore": {
             "post": {
                 "security": [
@@ -12448,6 +12714,67 @@
                     },
                     "503": {
                         "description": "Service Unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/posts/{id}/unpublish": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Deletes a published Telegram post from its chat, within 48\nhours of sending. The post stays published in Ogen, with\nunpublished_at set.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Delete a live post from its chat",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.Post"
+                        }
+                    },
+                    "409": {
+                        "description": "post_not_live, already_unpublished or unpublish_window_passed",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "live_edit_unsupported",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "unpublish_failed",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -14332,6 +14659,43 @@
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/handlers.signupConfigResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/social-accounts/{id}/telegram-topics": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "The topics this workspace's posts on the account have used,\nnewest first. Telegram doesn't let apps list a group's topics.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Forum topics used with a Telegram account",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Social account id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/handlers.telegramTopic"
+                            }
                         }
                     }
                 }
@@ -16224,6 +16588,23 @@
                 }
             }
         },
+        "handlers.Optional-models_PlatformOptions": {
+            "type": "object",
+            "properties": {
+                "present": {
+                    "description": "the key appeared in the request body",
+                    "type": "boolean"
+                },
+                "value": {
+                    "description": "nil when the value was explicit null",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.PlatformOptions"
+                        }
+                    ]
+                }
+            }
+        },
         "handlers.Optional-models_StringSlice": {
             "type": "object",
             "properties": {
@@ -16290,6 +16671,10 @@
                 "avatarUrl": {
                     "type": "string"
                 },
+                "chatType": {
+                    "description": "ChatType is a Telegram account's chat: channel, group or supergroup.",
+                    "type": "string"
+                },
                 "connectedAt": {
                     "type": "string"
                 },
@@ -16308,6 +16693,10 @@
                 "platform": {
                     "type": "string"
                 },
+                "publishIssue": {
+                    "description": "PublishIssue says why posts to the account fail\n(telegram_bot_not_admin); absent while publishing works.",
+                    "type": "string"
+                },
                 "username": {
                     "type": "string"
                 }
@@ -16317,6 +16706,10 @@
             "type": "object",
             "properties": {
                 "avatar_url": {
+                    "type": "string"
+                },
+                "chat_type": {
+                    "description": "ChatType is a Telegram account's chat: channel, group or supergroup.",
                     "type": "string"
                 },
                 "connected_at": {
@@ -16330,6 +16723,10 @@
                 },
                 "is_active": {
                     "type": "boolean"
+                },
+                "publish_issue": {
+                    "description": "PublishIssue says why posts to the account fail\n(telegram_bot_not_admin); absent while publishing works.",
+                    "type": "string"
                 },
                 "token_expires_at": {
                     "description": "TokenExpiresAt is when the account's token lapses; absent when the\npublisher refreshes it itself or hasn't checked it yet.",
@@ -17580,6 +17977,10 @@
                 "target_post_type": {
                     "type": "string"
                 },
+                "target_social_account_id": {
+                    "description": "TargetSocialAccountID sends the copy through another account, e.g.\nanother Telegram channel or group; \"\" leaves the copy without one.",
+                    "type": "string"
+                },
                 "title": {
                     "type": "string"
                 }
@@ -18582,6 +18983,15 @@
                 }
             }
         },
+        "handlers.liveEditRequest": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "description": "Content is the new text, as the editor's Markdown.",
+                    "type": "string"
+                }
+            }
+        },
         "handlers.markAllReadRequest": {
             "type": "object",
             "properties": {
@@ -18828,7 +19238,15 @@
         "handlers.platformResponse": {
             "type": "object",
             "properties": {
+                "analytics_supported": {
+                    "description": "AnalyticsSupported is false for networks that share no post or\nfollower stats; Ogen then never asks Zernio for them.",
+                    "type": "boolean"
+                },
                 "cadence": {
+                    "type": "string"
+                },
+                "connect_mode": {
+                    "description": "ConnectMode is how a workspace connects an account: ConnectModeOAuth\n(Zernio's sign-in redirect) or ConnectModeTelegramBot (Zernio's bot made\nan admin of a chat). No bun default: an INSERT must write it as given.",
                     "type": "string"
                 },
                 "connect_supported": {
@@ -18850,6 +19268,10 @@
                 },
                 "image_constraints": {
                     "$ref": "#/definitions/models.ImageConstraints"
+                },
+                "live_edit_supported": {
+                    "description": "LiveEditSupported marks networks whose published posts can still be\nedited from Ogen.",
+                    "type": "boolean"
                 },
                 "name": {
                     "type": "string"
@@ -19587,6 +20009,14 @@
                     "description": "PlatformID + PlatformPostType are required only when status is not\n\"planned\" or \"draft\" — see update.RequirePlatformIfNotDraft. Those can be saved\nbefore the user has picked a platform.",
                     "type": "string"
                 },
+                "platform_options": {
+                    "description": "PlatformOptions is presence-aware: omitted leaves the stored options\nalone (minus the topic when the account changes), null clears them.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/handlers.Optional-models_PlatformOptions"
+                        }
+                    ]
+                },
                 "platform_post_type": {
                     "type": "string"
                 },
@@ -20169,6 +20599,49 @@
             ],
             "properties": {
                 "color": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.telegramAccountResponse": {
+            "type": "object",
+            "properties": {
+                "account": {
+                    "$ref": "#/definitions/telegramconnect.Account"
+                }
+            }
+        },
+        "handlers.telegramDirectRequest": {
+            "type": "object",
+            "required": [
+                "chat"
+            ],
+            "properties": {
+                "chat": {
+                    "description": "Chat is \"@username\", \"username\", \"t.me/username\" or a numeric chat id.",
+                    "type": "string",
+                    "maxLength": 200
+                }
+            }
+        },
+        "handlers.telegramInfoResponse": {
+            "type": "object",
+            "properties": {
+                "bot_username": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.telegramTopic": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "last_used_at": {
                     "type": "string"
                 },
                 "name": {
@@ -23163,7 +23636,15 @@
         "models.Platform": {
             "type": "object",
             "properties": {
+                "analytics_supported": {
+                    "description": "AnalyticsSupported is false for networks that share no post or\nfollower stats; Ogen then never asks Zernio for them.",
+                    "type": "boolean"
+                },
                 "cadence": {
+                    "type": "string"
+                },
+                "connect_mode": {
+                    "description": "ConnectMode is how a workspace connects an account: ConnectModeOAuth\n(Zernio's sign-in redirect) or ConnectModeTelegramBot (Zernio's bot made\nan admin of a chat). No bun default: an INSERT must write it as given.",
                     "type": "string"
                 },
                 "connect_supported": {
@@ -23185,6 +23666,10 @@
                 },
                 "image_constraints": {
                     "$ref": "#/definitions/models.ImageConstraints"
+                },
+                "live_edit_supported": {
+                    "description": "LiveEditSupported marks networks whose published posts can still be\nedited from Ogen.",
+                    "type": "boolean"
                 },
                 "name": {
                     "type": "string"
@@ -23226,6 +23711,31 @@
                 "zernio_id": {
                     "description": "ZernioID is the Zernio wire slug (\"twitter\", \"linkedin\", …). It replaces\nthe retired Go registry's sqidToZernioID map: the publish path\nand connect flow resolve this off the row. \"\" means the operator has not\nyet assigned a slug (the row is not publishable until they do).",
                     "type": "string"
+                }
+            }
+        },
+        "models.PlatformOptions": {
+            "type": "object",
+            "properties": {
+                "disable_notification": {
+                    "description": "DisableNotification sends the post without a sound.",
+                    "type": "boolean"
+                },
+                "link_preview": {
+                    "description": "LinkPreview shows a card for the first link; nil means on.",
+                    "type": "boolean"
+                },
+                "message_thread_id": {
+                    "description": "MessageThreadID is the forum topic of a supergroup; 0 is General.",
+                    "type": "integer"
+                },
+                "message_thread_name": {
+                    "description": "MessageThreadName is Ogen's label for the topic (Telegram can't list\ntopics, so the name is whatever the author called it).",
+                    "type": "string"
+                },
+                "protect_content": {
+                    "description": "ProtectContent stops subscribers forwarding or saving the post.",
+                    "type": "boolean"
                 }
             }
         },
@@ -23343,8 +23853,23 @@
                     "description": "platform_id and platform_post_type are nullable so draft posts can\nexist without a platform chosen up front. They become\nrequired when the post moves out of \"draft\" — enforced by the\nposts handler, not by the schema.\n\n`nullzero` makes bun send NULL (not \"\") for empty values, which is\nrequired for platform_id because the FK to platforms can't match\nan empty string. We use it on platform_post_type too for symmetry.",
                     "type": "string"
                 },
+                "platform_options": {
+                    "description": "PlatformOptions holds the network-specific switches of the post (today\nTelegram's). Nil when the post sets none.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.PlatformOptions"
+                        }
+                    ]
+                },
                 "platform_post_type": {
                     "type": "string"
+                },
+                "publish_notes": {
+                    "description": "PublishNotes are things worth knowing before the post goes out that\ndon't block it (telegram_bot_sender, telegram_formatting_downgraded).",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "published_at": {
                     "type": "string"
@@ -23395,6 +23920,14 @@
                     }
                 },
                 "title": {
+                    "type": "string"
+                },
+                "unpublish_until": {
+                    "description": "UnpublishUntil is the last moment a published Telegram post can be\ndeleted from its chat from Ogen; absent once that is no longer possible.",
+                    "type": "string"
+                },
+                "unpublished_at": {
+                    "description": "UnpublishedAt is when the live post was deleted from the network from\nOgen. The post stays published for history and analytics.",
                     "type": "string"
                 },
                 "updated_at": {
@@ -24184,6 +24717,10 @@
                 "avatar_url": {
                     "type": "string"
                 },
+                "chat_type": {
+                    "description": "Telegram chat the account posts to: ChatType is channel, group or\nsupergroup and ChatID Telegram's id. Set at connect and kept out of the\nreconciler's upsert set; empty for every other network.",
+                    "type": "string"
+                },
                 "connected_at": {
                     "type": "string"
                 },
@@ -24215,6 +24752,13 @@
                     "type": "string"
                 },
                 "profile_id": {
+                    "type": "string"
+                },
+                "publish_issue": {
+                    "description": "PublishIssue names why publishing through the account stopped working\n(PublishIssueBotNotAdmin), from the last failed publish. The next\nsuccessful publish or a re-connect clears it; the health sweep leaves it.",
+                    "type": "string"
+                },
+                "publish_issue_at": {
                     "type": "string"
                 },
                 "token_expires_at": {
@@ -25596,6 +26140,54 @@
                     "items": {
                         "$ref": "#/definitions/summaries.CampaignSummary"
                     }
+                }
+            }
+        },
+        "telegramconnect.Account": {
+            "type": "object",
+            "properties": {
+                "chat_type": {
+                    "type": "string"
+                },
+                "display_name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "telegramconnect.Code": {
+            "type": "object",
+            "properties": {
+                "bot_username": {
+                    "type": "string"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "telegramconnect.CodeState": {
+            "type": "object",
+            "properties": {
+                "account": {
+                    "$ref": "#/definitions/telegramconnect.Account"
+                },
+                "expires_at": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
                 }
             }
         },

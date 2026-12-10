@@ -24588,7 +24588,9 @@
                     "type": "integer"
                 },
                 "engagement_rate": {
-                    "type": "number"
+                    "description": "EngagementRate is interactions (likes + comments + shares) ÷ reach, a\nfraction: 0.031 is 3.1%. 0 when reach is 0.",
+                    "type": "number",
+                    "example": 0.0182
                 },
                 "impressions": {
                     "type": "integer"
@@ -26465,7 +26467,9 @@
                     "type": "integer"
                 },
                 "engagement_rate_avg": {
-                    "type": "number"
+                    "description": "EngagementRateAvg is the mean of each post's engagement rate\n(interactions (likes + comments + shares) ÷ reach, a fraction: 0.031 is\n3.1%).",
+                    "type": "number",
+                    "example": 0.0182
                 },
                 "impressions": {
                     "type": "integer"

@@ -9921,6 +9921,524 @@
                 }
             }
         },
+        "/api/integrations/zernio/connect-invites": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Owner-only. The workspace's connect links, newest first. By default it leaves out dismissed links and links that connected, were revoked or expired more than 30 days ago; include=all lists every link.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "List connect links",
+                "parameters": [
+                    {
+                        "enum": [
+                            "all"
+                        ],
+                        "type": "string",
+                        "description": "all to list every link",
+                        "name": "include",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.connectInvitesResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "owner role required",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Owner-only. Makes a link whoever owns a social account opens without an Ogen login to connect it to the workspace, or, with reconnectAccountId, to renew that account. With recipientEmail, Ogen emails the link from its address under the owner's name, with replies going to the owner. A recipient holds at most one usable link per platform: a second one answers 409 pending_invite_exists unless replace is set, which revokes the first. A new connect counts against the connected_accounts limit; a reconnect doesn't. Telegram connects through its bot, so it has no links.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Create a connect link",
+                "parameters": [
+                    {
+                        "description": "The link",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.createConnectInviteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.createConnectInviteResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_platform, invalid_expiry or note_too_long",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "connected_accounts limit reached",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "owner role required",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "account_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "pending_invite_exists (with inviteId) or integration_disabled",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "connect_mode_unsupported",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/integrations/zernio/connect-invites/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Owner-only. One connect link with its timeline, oldest event first.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Get a connect link",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.connectInviteDetailResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "owner role required",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "connect_invite_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Owner-only. Hides a revoked or expired link from the default list; include=all still lists it.",
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Dismiss a connect link",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "403": {
+                        "description": "owner role required",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "connect_invite_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "link_not_closed",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/integrations/zernio/connect-invites/{id}/extend": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Owner-only. Moves the link's expiry the given days later, counted from now or from its expiry when that is later, and never past 30 days from now. An expired link becomes usable again and is listed again if it was dismissed, unless its recipient has been sent another usable link for the platform since (409 pending_invite_exists with inviteId).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Extend a connect link",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Days to add",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.extendConnectInviteRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.connectInviteResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid days",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "owner role required",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "connect_invite_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "link_closed or pending_invite_exists",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/integrations/zernio/connect-invites/{id}/link": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Owner-only. The link's URL, for a link that hasn't connected and isn't revoked. An expired link still has its URL, to send again after extending it.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Copy a connect link again",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.connectInviteLinkResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "owner role required",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "connect_invite_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "link_unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/integrations/zernio/connect-invites/{id}/resend": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Owner-only. Emails a usable link to its recipient again.",
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Email a connect link again",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "403": {
+                        "description": "owner role required",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "connect_invite_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "no_email, link_closed, link_expired or integration_disabled",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/integrations/zernio/connect-invites/{id}/revoke": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Owner-only. The link stops working. Revoking a revoked link returns it unchanged; a link that connected can't be revoked.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "zernio"
+                ],
+                "summary": "Revoke a connect link",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.connectInviteResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "owner role required",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "connect_invite_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "link_closed",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/integrations/zernio/connect-links": {
             "post": {
                 "security": [
@@ -15075,6 +15593,342 @@
                 }
             }
         },
+        "/api/public/connect-invites/{token}": {
+            "get": {
+                "description": "Public. Who sent the link, from which workspace, for which platform, and the account a reconnect link renews. Opening it here doesn't count as opening the link; the page posts /opened once it has rendered, since chat apps fetch links to draw previews. Every link that can't be used, whether unknown, expired, revoked, connected or of a suspended workspace, answers the same 410.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "connect-invites"
+                ],
+                "summary": "What a connect link asks for",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.publicConnectInviteResponse"
+                        }
+                    },
+                    "410": {
+                        "description": "link_unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/connect-invites/{token}/opened": {
+            "post": {
+                "description": "Public. The link's page calls this once it has rendered; the first call moves a pending link to opened.",
+                "tags": [
+                    "connect-invites"
+                ],
+                "summary": "Mark a connect link opened",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "410": {
+                        "description": "link_unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/connect-invites/{token}/pending/{sessionId}": {
+            "get": {
+                "description": "Public. For a platform where one sign-in reaches several pages or organizations: the choices, each marked alreadyConnected when the workspace has it. The connect session must belong to the link.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "connect-invites"
+                ],
+                "summary": "The pages a connect link's sign-in can connect",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Connect session id",
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.publicPendingResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "connection_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "link_unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/connect-invites/{token}/pending/{sessionId}/select": {
+            "post": {
+                "description": "Public. Attaches the chosen page or organization and closes the link. A link connects one account: when two picks race, one wins and the other answers 410.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "connect-invites"
+                ],
+                "summary": "Connect the page the recipient picked",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Connect session id",
+                        "name": "sessionId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Chosen target id",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.selectConnectionRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.publicSelectResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_target",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "limit_reached",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "connection_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "already_connected, or sign_in_busy",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "link_unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "integration_degraded",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/public/connect-invites/{token}/start": {
+            "post": {
+                "description": "Public. Makes a fresh sign-in link for the platform and returns it; the browser goes there next. A new connect checks the workspace's connected-accounts limit first. A link can be started again after a failed sign-in, until it connects, expires or is revoked.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "connect-invites"
+                ],
+                "summary": "Start signing in through a connect link",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Link token",
+                        "name": "token",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.startConnectInviteResponse"
+                        }
+                    },
+                    "402": {
+                        "description": "limit_reached",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "sign_in_busy: another step held the link too long; try again",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "link_unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too Many Requests",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "degraded",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/public/pricing": {
             "get": {
                 "description": "Unauthenticated source for the marketing Pricing page (CON-243). Returns every currently offered tier — each tier's latest active + purchasable version — with its price rows and its entitlement values enriched with catalog metadata. Net prices; retired/draft/internal tiers never appear. Cacheable (versions are immutable).",
@@ -19657,6 +20511,155 @@
                 }
             }
         },
+        "handlers.connectInviteAccountView": {
+            "type": "object",
+            "properties": {
+                "avatarUrl": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.connectInviteDetailResponse": {
+            "type": "object",
+            "properties": {
+                "events": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.ConnectInviteEvent"
+                    }
+                },
+                "invite": {
+                    "$ref": "#/definitions/handlers.connectInviteView"
+                }
+            }
+        },
+        "handlers.connectInviteLinkResponse": {
+            "type": "object",
+            "properties": {
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.connectInviteResponse": {
+            "type": "object",
+            "properties": {
+                "invite": {
+                    "$ref": "#/definitions/handlers.connectInviteView"
+                }
+            }
+        },
+        "handlers.connectInviteUserView": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.connectInviteView": {
+            "type": "object",
+            "properties": {
+                "account": {
+                    "description": "Account is the account the link connected; null until it connects.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/handlers.connectInviteAccountView"
+                        }
+                    ]
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "createdBy": {
+                    "$ref": "#/definitions/handlers.connectInviteUserView"
+                },
+                "emailStatus": {
+                    "type": "string",
+                    "enum": [
+                        "",
+                        "sent",
+                        "bounced"
+                    ]
+                },
+                "expiresAt": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "connect",
+                        "reconnect"
+                    ]
+                },
+                "lastErrorCode": {
+                    "type": "string"
+                },
+                "note": {
+                    "type": "string"
+                },
+                "openedAt": {
+                    "type": "string"
+                },
+                "platform": {
+                    "type": "string"
+                },
+                "recipientEmail": {
+                    "type": "string"
+                },
+                "recipientName": {
+                    "type": "string"
+                },
+                "reconnectAccount": {
+                    "description": "ReconnectAccount is the account a reconnect link renews; null for a\nconnect link, or when the account is gone.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/handlers.connectInviteAccountView"
+                        }
+                    ]
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "pending",
+                        "opened",
+                        "connected",
+                        "failed",
+                        "revoked",
+                        "expired"
+                    ]
+                },
+                "usedAt": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.connectInvitesResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handlers.connectInviteView"
+                    }
+                }
+            }
+        },
         "handlers.connectLinkRequest": {
             "type": "object",
             "required": [
@@ -19763,6 +20766,59 @@
                         "public",
                         "secret"
                     ]
+                }
+            }
+        },
+        "handlers.createConnectInviteRequest": {
+            "type": "object",
+            "required": [
+                "platform"
+            ],
+            "properties": {
+                "expiresInDays": {
+                    "description": "ExpiresInDays is 1, 7, 14 or 30; 7 when omitted.",
+                    "type": "integer",
+                    "enum": [
+                        1,
+                        7,
+                        14,
+                        30
+                    ]
+                },
+                "note": {
+                    "description": "Note is shown on the link's page and in its email; 500 characters at most.",
+                    "type": "string"
+                },
+                "platform": {
+                    "description": "Platform is the Zernio platform id, e.g. linkedin.",
+                    "type": "string"
+                },
+                "recipientEmail": {
+                    "description": "RecipientEmail gets the link by email from Ogen.",
+                    "type": "string"
+                },
+                "recipientName": {
+                    "type": "string",
+                    "maxLength": 120
+                },
+                "reconnectAccountId": {
+                    "description": "ReconnectAccountID makes the link renew this account instead of adding\na new one. It must be an active account of the workspace on Platform.",
+                    "type": "string"
+                },
+                "replace": {
+                    "description": "Replace revokes the recipient's usable link for the platform instead of\nanswering 409 pending_invite_exists.",
+                    "type": "boolean"
+                }
+            }
+        },
+        "handlers.createConnectInviteResponse": {
+            "type": "object",
+            "properties": {
+                "invite": {
+                    "$ref": "#/definitions/handlers.connectInviteView"
+                },
+                "url": {
+                    "type": "string"
                 }
             }
         },
@@ -20170,6 +21226,19 @@
             "properties": {
                 "weekly_report": {
                     "type": "boolean"
+                }
+            }
+        },
+        "handlers.extendConnectInviteRequest": {
+            "type": "object",
+            "required": [
+                "days"
+            ],
+            "properties": {
+                "days": {
+                    "type": "integer",
+                    "maximum": 30,
+                    "minimum": 1
                 }
             }
         },
@@ -22219,6 +23288,107 @@
                 }
             }
         },
+        "handlers.publicConnectInviteResponse": {
+            "type": "object",
+            "properties": {
+                "expiresAt": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "connect",
+                        "reconnect"
+                    ]
+                },
+                "note": {
+                    "type": "string"
+                },
+                "platform": {
+                    "type": "string"
+                },
+                "recipientFirstName": {
+                    "type": "string"
+                },
+                "reconnectAccount": {
+                    "$ref": "#/definitions/handlers.publicReconnectAccount"
+                },
+                "senderName": {
+                    "type": "string"
+                },
+                "workspaceName": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.publicConnectTarget": {
+            "type": "object",
+            "properties": {
+                "alreadyConnected": {
+                    "description": "AlreadyConnected marks a page the workspace has connected already.",
+                    "type": "boolean"
+                },
+                "avatarUrl": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "privacy": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.publicPendingResponse": {
+            "type": "object",
+            "properties": {
+                "options": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handlers.publicConnectTarget"
+                    }
+                },
+                "platform": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.publicReconnectAccount": {
+            "type": "object",
+            "properties": {
+                "avatarUrl": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "waitingPosts": {
+                    "description": "WaitingPosts counts the account's scheduled posts the reconnect keeps\ngoing.",
+                    "type": "integer"
+                }
+            }
+        },
+        "handlers.publicSelectResponse": {
+            "type": "object",
+            "properties": {
+                "redirectTo": {
+                    "description": "RedirectTo is the link's done page.",
+                    "type": "string"
+                }
+            }
+        },
         "handlers.publisherView": {
             "type": "object",
             "properties": {
@@ -22482,6 +23652,14 @@
                 "version_number": {
                     "description": "VersionNumber is the version holding the thread.",
                     "type": "integer"
+                }
+            }
+        },
+        "handlers.startConnectInviteResponse": {
+            "type": "object",
+            "properties": {
+                "connectUrl": {
+                    "type": "string"
                 }
             }
         },
@@ -24549,6 +25727,26 @@
                     "type": "string"
                 },
                 "userId": {
+                    "type": "string"
+                }
+            }
+        },
+        "models.ConnectInviteEvent": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "data": {
+                    "type": "object"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "type": {
                     "type": "string"
                 }
             }

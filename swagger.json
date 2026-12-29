@@ -571,6 +571,86 @@
                 }
             }
         },
+        "/api/analytics/messages": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "A campaign's messages dated in the window against every platform one of them\nwent out on: each cell the member there, its engagement rate against its\nplatform's usual; null where the message wasn't adapted to the platform.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "analytics"
+                ],
+                "summary": "Where each message worked",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "The campaign",
+                        "name": "campaign_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Relative window shorthand, e.g. 28d (default 28d)",
+                        "name": "window",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Inclusive start date YYYY-MM-DD (with to, overrides window)",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Inclusive end date YYYY-MM-DD",
+                        "name": "to",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{available, reason, data: MessagesResult}",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "campaign_required, invalid_range or window_too_large",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "campaign not found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/analytics/overview": {
             "get": {
                 "security": [
@@ -727,6 +807,12 @@
                         "description": "Narrow the ranked posts to one campaign (default the whole workspace); typical stays workspace-wide",
                         "name": "campaign_id",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "post (default) ranks each post; message ranks a set and its adaptations as one row on summed interactions, dated by the original (by is then ignored)",
+                        "name": "group",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -757,6 +843,59 @@
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/analytics/pieces/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Each published post of a set side by side: its platform's own audience figure\n(seen_by, never summed), its counts, engagement rate and how it did against\nits platform's usual (engagement-rate basis), with the counts summed over the\nset and the post that did best.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "analytics"
+                ],
+                "summary": "A message across platforms",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Set id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "{available, reason, data: PieceStatsResult}",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "piece_not_found",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -3896,6 +4035,12 @@
                         "type": "string",
                         "description": "Text the title, content or a thread segment contains, ignoring case; at most 200 characters",
                         "name": "text",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "any (default), in_set (originals and adaptations), originals, adaptations, none (not adapted)",
+                        "name": "adaptations",
                         "in": "query"
                     }
                 ],
@@ -11918,6 +12063,88 @@
                 }
             }
         },
+        "/api/pieces/{id}/shift": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Moves each post of the set by the same number of days, keeping its time of day\nin tz, exactly when a single post's date change would move it. Published and\nscheduled posts and posts with no date stay, and are listed in skipped. The\nmoves share one transaction.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Move a set's posts by N days",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Set id",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "How far",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.shiftPieceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.shiftPieceResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_days or invalid_filter (tz)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "piece_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "not_a_member (except_post_id)",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/platforms": {
             "get": {
                 "security": [
@@ -12941,6 +13168,12 @@
                         "description": "Text the title, content or a thread segment contains, ignoring case; at most 200 characters",
                         "name": "text",
                         "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "any (default), in_set (originals and adaptations), originals, adaptations, none (not adapted)",
+                        "name": "adaptations",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -13328,6 +13561,95 @@
                     },
                     "409": {
                         "description": "Conflict",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/posts/{id}/adapt": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Makes the set's original into a draft for each target, written for its\nplatform (rewrite) or copied as it is (copy), in the original's set and\ndated by schedule. Called on an adaptation, it adapts the original. Up to 8\ntargets, 3 written at a time. A target that fails is listed in failed and\nthe others go on; one whose account is already in the set is listed as\naccount_already_in_piece. dry_run proposes the drafts and creates nothing;\ndrafts creates exactly the given drafts with no writer.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Adapt a post to several platforms",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Targets and how",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.adaptRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.adaptResponse"
+                        }
+                    },
+                    "402": {
+                        "description": "usage_limit_exceeded",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "post_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "no_targets",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "too_many_targets, duplicate_target, account_already_in_piece, invalid_platform, invalid_post_type, account_unavailable, invalid_draft, invalid_mode or invalid_schedule; with target",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -13816,6 +14138,76 @@
                 }
             }
         },
+        "/api/posts/{id}/carry-over": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "The writer carries only what changed in the original since this adaptation's\nversion into it, in its own wording and within its platform's limits. Nothing\nis saved: saving the proposal with caught_up_to_version_id marks it in step.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Carry the original's change over",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.carryOverResponse"
+                        }
+                    },
+                    "402": {
+                        "description": "usage_limit_exceeded",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "post_not_found or not_in_piece",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "published, scheduled or not_behind",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/posts/{id}/clone": {
             "post": {
                 "security": [
@@ -13823,7 +14215,7 @@
                         "CookieAuth": []
                     }
                 ],
-                "description": "Duplicates a post as a new draft in the same campaign and phase, copying\ntitle, content, media/attachments, used assets, CTA, and audience notes.\nAttachments are deep-copied in object storage so the clone is independent\nof its source. Pass target_platform_id/target_post_type to retarget the\nclone (verbatim content — the assistant path adapts content for you).\nA post that isn't a thread, cloned with target_post_type \"thread\", is split\ninto one: a divider line goes wherever a post ends, and its media goes on\nthe first post.",
+                "description": "Duplicates a post as a new draft in the same campaign and phase, copying\ntitle, content, media/attachments, used assets, CTA, and audience notes.\nAttachments are deep-copied in object storage so the clone is independent\nof its source. Pass target_platform_id/target_post_type to retarget the\nclone (verbatim content — the assistant path adapts content for you).\nA post that isn't a thread, cloned with target_post_type \"thread\", is split\ninto one: a divider line goes wherever a post ends, and its media goes on\nthe first post.\nWith link true the copy joins the source's set as an adaptation (the set's\noriginal stays the original; a source in no set becomes the original of a\nnew one), keeps the source's title and records the original's version it\nwas made from in adapted_from_version_id.",
                 "consumes": [
                     "application/json"
                 ],
@@ -13885,6 +14277,15 @@
                             }
                         }
                     },
+                    "409": {
+                        "description": "source_changed: the post kept changing while a linked copy was made; try again",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
                     "422": {
                         "description": "thread_too_long: the copy would split into more posts than a thread holds",
                         "schema": {
@@ -13939,6 +14340,67 @@
                     },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/posts/{id}/keep": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Records that the adaptation stays as it is: it is in step with its original's\ncurrent text from now on. Its content is not touched.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Keep an adaptation as it is",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.Post"
+                        }
+                    },
+                    "404": {
+                        "description": "post_not_found or not_in_piece",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "is_original or published",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -14076,6 +14538,378 @@
                     },
                     "502": {
                         "description": "live_edit_failed",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/posts/{id}/original-diff": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Every change of the original's text since the version this adaptation was\nmade from, as runs of lines before and after. Writes nothing.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "What changed in the original",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.originalDiffResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "post_not_found or not_in_piece",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "not_behind",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/posts/{id}/piece": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Returns the set the post is in: its original and the posts adapted from\nit, as full posts in member order (scheduled first by date, then the\nunscheduled, each by creation).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Get a post's set",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.pieceResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "post_not_found or not_in_piece",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/posts/{id}/piece/detach": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Takes the post out of its set, keeping where it was copied from. When it was\nthe original, the earliest remaining post (by date, undated last, then\ncreation) becomes the original and every post is brought in step with it; a\nset left with one post dissolves.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Unlink a post from its set",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "post_not_found or not_in_piece",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/posts/{id}/piece/link": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Brings the posts into the set of the post in the path as adaptations of its\noriginal; a post in no set becomes the original of a new one. Each linked\npost records a version holding the original's current text. All or nothing:\nthe first listed post that can't be linked answers its error with its\npost_id and nothing is linked. A post already in the set is left as it is.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Link posts into a post's set",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Posts to link",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/handlers.linkPieceRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.PieceSummary"
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_post_ids",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "post_not_found {post_id}",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "in_another_piece {post_id, piece_id}",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "same_post or different_campaign {post_id}",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/posts/{id}/piece/original": {
+            "post": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Makes the post the original of its set. Only the role changes, never a post's\ncontent; every other post is brought in step with the new original.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Make a post its set's original",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.PieceSummary"
+                        }
+                    },
+                    "404": {
+                        "description": "post_not_found or not_in_piece",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/posts/{id}/piece/suggestions": {
+            "get": {
+                "security": [
+                    {
+                        "CookieAuth": []
+                    }
+                ],
+                "description": "Up to 10 posts of the post's campaign, outside its set, that share an idea,\nthe same or a similar title, or a similar opening: best first, those in no set\nbefore those in another, closest date first. Deterministic, no model call.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "posts"
+                ],
+                "summary": "Posts that look like the same message",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Post Sqid",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/handlers.pieceSuggestionsResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "post_not_found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Service Unavailable",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -19002,6 +19836,127 @@
                 }
             }
         },
+        "handlers.adaptDraft": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "target": {
+                    "$ref": "#/definitions/handlers.adaptTarget"
+                },
+                "thread_segments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.ThreadSegment"
+                    }
+                }
+            }
+        },
+        "handlers.adaptFailure": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string",
+                    "enum": [
+                        "writer_failed",
+                        "thread_too_long",
+                        "usage_limit_exceeded",
+                        "account_already_in_piece",
+                        "timeout",
+                        "source_changed",
+                        "internal"
+                    ]
+                },
+                "target": {
+                    "$ref": "#/definitions/handlers.adaptTarget"
+                }
+            }
+        },
+        "handlers.adaptRequest": {
+            "type": "object",
+            "properties": {
+                "drafts": {
+                    "description": "Drafts creates exactly these, with no writer: targets, mode and\nschedule are ignored.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handlers.adaptDraft"
+                    }
+                },
+                "dry_run": {
+                    "description": "DryRun proposes the drafts without creating anything.",
+                    "type": "boolean"
+                },
+                "mode": {
+                    "description": "Mode writes each copy for its platform (rewrite) or copies the text\nas it is (copy).",
+                    "type": "string",
+                    "enum": [
+                        "rewrite",
+                        "copy"
+                    ]
+                },
+                "schedule": {
+                    "description": "Schedule dates the copies: one a day per platform after the original\n(spread), the original's date (same_time), or none (unscheduled).",
+                    "type": "string",
+                    "enum": [
+                        "spread",
+                        "same_time",
+                        "unscheduled"
+                    ]
+                },
+                "targets": {
+                    "description": "Targets are up to 8 platforms or accounts to adapt for.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handlers.adaptTarget"
+                    }
+                }
+            }
+        },
+        "handlers.adaptResponse": {
+            "type": "object",
+            "properties": {
+                "drafts": {
+                    "description": "Drafts are the proposed drafts (dry run only).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handlers.adaptDraft"
+                    }
+                },
+                "failed": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handlers.adaptFailure"
+                    }
+                },
+                "posts": {
+                    "description": "Posts are the drafts created (not on a dry run).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.Post"
+                    }
+                }
+            }
+        },
+        "handlers.adaptTarget": {
+            "type": "object",
+            "properties": {
+                "platform_id": {
+                    "type": "string"
+                },
+                "post_type": {
+                    "description": "PostType is the copy's type; empty picks it as Duplicate does.",
+                    "type": "string"
+                },
+                "social_account_id": {
+                    "type": "string"
+                }
+            }
+        },
         "handlers.adviceResponse": {
             "type": "object",
             "properties": {
@@ -20247,6 +21202,29 @@
                 }
             }
         },
+        "handlers.carryOverResponse": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "description": "Content is the adaptation's text with the change carried over; not\nsaved.",
+                    "type": "string"
+                },
+                "from_version_id": {
+                    "type": "string"
+                },
+                "thread_segments": {
+                    "description": "ThreadSegments are Content's posts for a thread.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.ThreadSegment"
+                    }
+                },
+                "to_version_id": {
+                    "description": "ToVersionID is the version of the original the proposal is in step\nwith: send it as caught_up_to_version_id with the first save.",
+                    "type": "string"
+                }
+            }
+        },
         "handlers.changePlanRequest": {
             "type": "object",
             "properties": {
@@ -20284,6 +21262,10 @@
         "handlers.cloneRequest": {
             "type": "object",
             "properties": {
+                "link": {
+                    "description": "Link keeps the copy with its source as an adaptation, in the source's\nset. Omitted or false makes a copy in no set.",
+                    "type": "boolean"
+                },
                 "target_platform_id": {
                     "type": "string"
                 },
@@ -22003,6 +22985,35 @@
                 }
             }
         },
+        "handlers.lineChange": {
+            "type": "object",
+            "properties": {
+                "after": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "before": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "handlers.linkPieceRequest": {
+            "type": "object",
+            "properties": {
+                "post_ids": {
+                    "description": "PostIDs are the posts to bring into the set, 1 to 20.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "handlers.listResponse": {
             "type": "object",
             "properties": {
@@ -22162,6 +23173,25 @@
                 }
             }
         },
+        "handlers.originalDiffResponse": {
+            "type": "object",
+            "properties": {
+                "diff": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handlers.lineChange"
+                    }
+                },
+                "from_version_id": {
+                    "type": "string"
+                },
+                "to_version_id": {
+                    "description": "ToVersionID is the original's latest version when it holds its current\ntext; null otherwise.",
+                    "type": "string",
+                    "x-nullable": true
+                }
+            }
+        },
         "handlers.pairingPreviewResponse": {
             "type": "object",
             "properties": {
@@ -22248,6 +23278,73 @@
                         "",
                         "onboarding"
                     ]
+                }
+            }
+        },
+        "handlers.pieceRef": {
+            "type": "object",
+            "properties": {
+                "campaign_id": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "original_post_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.pieceResponse": {
+            "type": "object",
+            "properties": {
+                "piece": {
+                    "$ref": "#/definitions/handlers.pieceRef"
+                },
+                "posts": {
+                    "description": "Posts are the set's posts in member order: scheduled first by date,\nthen unscheduled, each by creation.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.Post"
+                    }
+                }
+            }
+        },
+        "handlers.pieceSuggestion": {
+            "type": "object",
+            "properties": {
+                "in_other_piece": {
+                    "description": "InOtherPiece: the post is an adaptation in another set and can't be\nlinked until it is unlinked there.",
+                    "type": "boolean"
+                },
+                "post": {
+                    "$ref": "#/definitions/models.Post"
+                },
+                "reasons": {
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "same_idea",
+                            "same_title",
+                            "similar_title",
+                            "similar_opening"
+                        ]
+                    }
+                }
+            }
+        },
+        "handlers.pieceSuggestionsResponse": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handlers.pieceSuggestion"
+                    }
                 }
             }
         },
@@ -23005,6 +24102,10 @@
                 "campaign_type_phase_id": {
                     "type": "string"
                 },
+                "caught_up_to_version_id": {
+                    "description": "CaughtUpToVersionID marks an adaptation in step with that version of\nits original, written with this save: the to_version_id of a\ncarry-over, with the first save of its proposal.",
+                    "type": "string"
+                },
                 "content": {
                     "type": "string"
                 },
@@ -23696,6 +24797,56 @@
                     "enum": [
                         "owner",
                         "member"
+                    ]
+                }
+            }
+        },
+        "handlers.shiftPieceRequest": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "description": "Days moves the set's posts by this many days, -365 to 365, not 0.",
+                    "type": "integer"
+                },
+                "except_post_id": {
+                    "description": "ExceptPostID leaves one member where it is.",
+                    "type": "string"
+                },
+                "tz": {
+                    "description": "TZ is the IANA zone days are counted in; the campaign's by default.",
+                    "type": "string"
+                }
+            }
+        },
+        "handlers.shiftPieceResponse": {
+            "type": "object",
+            "properties": {
+                "moved": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "skipped": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/handlers.shiftSkipped"
+                    }
+                }
+            }
+        },
+        "handlers.shiftSkipped": {
+            "type": "object",
+            "properties": {
+                "post_id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string",
+                    "enum": [
+                        "published",
+                        "scheduled",
+                        "unscheduled"
                     ]
                 }
             }
@@ -27036,6 +28187,68 @@
                 }
             }
         },
+        "models.PieceMember": {
+            "type": "object",
+            "properties": {
+                "behind_original": {
+                    "description": "BehindOriginal and OriginalChangedAt are the member's, as on Post.",
+                    "type": "boolean"
+                },
+                "original_changed_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "platform_id": {
+                    "description": "PlatformID is the internal platform id, as on Post.",
+                    "type": "string"
+                },
+                "post_id": {
+                    "type": "string"
+                },
+                "post_type": {
+                    "type": "string"
+                },
+                "scheduled_at": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "social_account_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "$ref": "#/definitions/models.PostStatus"
+                }
+            }
+        },
+        "models.PieceSummary": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "is_original": {
+                    "description": "IsOriginal reports whether the post carrying the summary is the original.",
+                    "type": "boolean"
+                },
+                "members": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/models.PieceMember"
+                    }
+                },
+                "original_post_id": {
+                    "type": "string"
+                },
+                "ready": {
+                    "description": "Ready counts the members that are ready, scheduled or published.",
+                    "type": "integer"
+                },
+                "size": {
+                    "description": "Size counts the members, the post itself included.",
+                    "type": "integer"
+                }
+            }
+        },
         "models.PinterestOptions": {
             "type": "object",
             "properties": {
@@ -27176,6 +28389,15 @@
         "models.Post": {
             "type": "object",
             "properties": {
+                "adapted_from_version_id": {
+                    "description": "AdaptedFromVersionID is the version of the set's original this post was\nmade from, or last brought in step with; nil when not tracked.",
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "behind_original": {
+                    "description": "BehindOriginal reports that the post is an unpublished adaptation whose\noriginal's text has changed since the version it was made from.\nRead-only, loaded per response with Piece.",
+                    "type": "boolean"
+                },
                 "brand_audience_id": {
                     "type": "string"
                 },
@@ -27287,6 +28509,20 @@
                     "items": {
                         "type": "string"
                     }
+                },
+                "original_changed_at": {
+                    "description": "OriginalChangedAt is when the original's text last changed; set only\nwhile BehindOriginal.",
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "piece": {
+                    "description": "Piece is the post's set; null when it is in none. Read-only, loaded\nper response.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/models.PieceSummary"
+                        }
+                    ],
+                    "x-nullable": true
                 },
                 "platform": {
                     "$ref": "#/definitions/models.Platform"
@@ -27549,7 +28785,11 @@
                 "post_restored",
                 "thread_split",
                 "thread_joined",
-                "quality_assessed"
+                "quality_assessed",
+                "piece_linked",
+                "piece_detached",
+                "piece_original_set",
+                "piece_shifted"
             ],
             "x-enum-varnames": [
                 "PostLogEventStateTransition",
@@ -27577,7 +28817,11 @@
                 "PostLogEventPostRestored",
                 "PostLogEventThreadSplit",
                 "PostLogEventThreadJoined",
-                "PostLogEventQualityAssessed"
+                "PostLogEventQualityAssessed",
+                "PostLogEventPieceLinked",
+                "PostLogEventPieceDetached",
+                "PostLogEventPieceOriginalSet",
+                "PostLogEventPieceShifted"
             ]
         },
         "models.PostPlatformAnalytics": {
